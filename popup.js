@@ -62,11 +62,11 @@ exportBtn.addEventListener("click", async () => {
     const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
 
-    const now = new Date();
+    const now = Temporal.Now.plainDateTimeISO();
     const pad = (n) => String(n).padStart(2, "0");
-    const filename = `tabs-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(
-      now.getDate(),
-    )}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.txt`;
+    const filename = `tabs-${now.year}${pad(now.month)}${pad(now.day)}-${pad(
+      now.hour,
+    )}${pad(now.minute)}${pad(now.second)}.txt`;
 
     await chrome.downloads.download({
       url,
