@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Tab Exporter",
+  "name": "Tab Exporter (Chrome Extension)",
   "version": "1.0.0",
   "description": "全タブのタイトルとURLをテキストファイルにエクスポート / ファイルから一括復元します。",
   "permissions": ["tabs", "downloads"],
