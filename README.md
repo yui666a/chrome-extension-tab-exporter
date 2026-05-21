@@ -1,4 +1,4 @@
-# Tab Exporter (Chrome Extension)
+# Tab Exporter
 
 現在開かれている全てのタブのタイトルとURLを TSV 形式のテキストファイルでダウンロードし、
 そのファイルから新規ウィンドウへ一括復元する Chrome 拡張機能。
@@ -8,7 +8,7 @@
 1. Chrome で `chrome://extensions/` を開く
 2. 右上の「デベロッパーモード」を ON
 3. 「パッケージ化されていない拡張機能を読み込む」をクリック
-4. このディレクトリ (`tab-exporter/`) を選択
+4. このディレクトリ (`chrome-extension-tab-exporter/`) を選択
 
 ## 使い方
 
