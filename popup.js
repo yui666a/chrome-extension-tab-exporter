@@ -5,24 +5,38 @@ const statusEl = document.getElementById("status");
 
 const URL_RE = /https?:\/\/\S+/;
 
+const pad2 = (n) => String(n).padStart(2, "0");
+
+function setBusy(busy) {
+  exportBtn.disabled = busy;
+  importBtn.disabled = busy;
+}
+
 function extractUrls(text) {
-  return text
-    .split(/\r?\n/)
-    .map((line) => {
-      const m = line.match(URL_RE);
-      return m ? m[0] : null;
-    })
-    .filter((url) => url !== null);
+  return text.split(/\r?\n/).flatMap((line) => {
+    const m = line.match(URL_RE);
+    if (!m) return [];
+    const raw = m[0].replace(/[)\],.;]+$/, "");
+    try {
+      return [new URL(raw).toString()];
+    } catch {
+      return [];
+    }
+  });
+}
+
+function buildFilename() {
+  const now = Temporal.Now.plainDateTimeISO();
+  return `tabs-${now.year}${pad2(now.month)}${pad2(now.day)}-${pad2(now.hour)}${pad2(now.minute)}${pad2(now.second)}.txt`;
 }
 
 importBtn.addEventListener("click", () => fileInput.click());
 
 fileInput.addEventListener("change", async (e) => {
-  const file = e.target.files?.[0];
+  const file = e.target.files[0];
   if (!file) return;
 
-  importBtn.disabled = true;
-  exportBtn.disabled = true;
+  setBusy(true);
   statusEl.textContent = "読み込み中...";
 
   try {
@@ -35,49 +49,50 @@ fileInput.addEventListener("change", async (e) => {
     }
 
     await chrome.windows.create({ url: urls, focused: true });
-
     statusEl.textContent = `${urls.length} 件のタブを開きました`;
   } catch (err) {
     statusEl.textContent = `エラー: ${err.message}`;
   } finally {
-    importBtn.disabled = false;
-    exportBtn.disabled = false;
+    setBusy(false);
     fileInput.value = "";
   }
 });
 
 exportBtn.addEventListener("click", async () => {
-  exportBtn.disabled = true;
+  setBusy(true);
   statusEl.textContent = "取得中...";
 
+  let objectUrl = null;
   try {
     const tabs = await chrome.tabs.query({});
-    const lines = tabs.map((tab) => {
-      const title = (tab.title ?? "").replace(/[\t\r\n]+/g, " ").trim();
-      const url = tab.url ?? "";
-      return `${title}\t${url}`;
+    const lines = tabs
+      .filter((tab) => tab.url)
+      .map((tab) => {
+        const title = (tab.title ?? "").replace(/[\t\r\n]+/g, " ").trim();
+        return `${title}\t${tab.url}`;
+      });
+
+    if (lines.length === 0) {
+      statusEl.textContent = "出力可能なタブがありません";
+      return;
+    }
+
+    const blob = new Blob([lines.join("\n") + "\n"], {
+      type: "text/plain;charset=utf-8",
     });
-    const text = lines.join("\n") + "\n";
-
-    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-
-    const now = Temporal.Now.plainDateTimeISO();
-    const pad = (n) => String(n).padStart(2, "0");
-    const filename = `tabs-${now.year}${pad(now.month)}${pad(now.day)}-${pad(
-      now.hour,
-    )}${pad(now.minute)}${pad(now.second)}.txt`;
+    objectUrl = URL.createObjectURL(blob);
 
     await chrome.downloads.download({
-      url,
-      filename,
+      url: objectUrl,
+      filename: buildFilename(),
       saveAs: false,
     });
 
-    statusEl.textContent = `${tabs.length} 件のタブを出力しました`;
+    statusEl.textContent = `${lines.length} 件のタブを出力しました`;
   } catch (err) {
     statusEl.textContent = `エラー: ${err.message}`;
   } finally {
-    exportBtn.disabled = false;
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    setBusy(false);
   }
 });
